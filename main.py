@@ -9,6 +9,6 @@ def health_check():
     try:
         conn=get_connection()
         conn.close()
-        return{"status": "OK","database": "Connected"}
+        return{"status": "ok","database": "connected"}
     except Exception as e:
         return {"Status": "error","database":str(e)}
