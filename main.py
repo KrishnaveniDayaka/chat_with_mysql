@@ -2,6 +2,9 @@
 main.py - FastAPI application entry point.
 """
 
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 
@@ -10,6 +13,14 @@ from gemini_service import question_to_sql
 from sql_validator import is_safe_select
 
 app = FastAPI(title="Chat with MySQL")
+
+app.mount("/static", StaticFiles(directory="static"), name="static")
+
+
+@app.get("/")
+def home():
+    """Serve the frontend page."""
+    return FileResponse("static/index.html")
 
 
 class AskRequest(BaseModel):

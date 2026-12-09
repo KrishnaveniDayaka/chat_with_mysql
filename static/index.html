@@ -1,0 +1,93 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chat with MySQL</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 16px; }
+    h1 { margin-bottom: 4px; }
+    .row { display: flex; gap: 8px; margin: 16px 0; }
+    input { flex: 1; padding: 10px; font-size: 16px; }
+    button { padding: 10px 20px; font-size: 16px; cursor: pointer; }
+    pre { background: #f4f4f4; padding: 12px; border-radius: 6px; white-space: pre-wrap; }
+    table { border-collapse: collapse; width: 100%; margin-top: 12px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background: #eee; }
+    .error { color: #b00020; }
+  </style>
+</head>
+<body>
+  <h1>Chat with MySQL</h1>
+  <p>Ask a question about the sales data in plain English.</p>
+
+  <div class="row">
+    <input id="question" type="text" placeholder="e.g. Top 5 products sold in Hyderabad last month">
+    <button id="askBtn">Ask</button>
+  </div>
+
+  <div id="status"></div>
+  <div id="sqlBox"></div>
+  <div id="result"></div>
+
+  <script>
+    const questionInput = document.getElementById("question");
+    const askBtn = document.getElementById("askBtn");
+    const statusDiv = document.getElementById("status");
+    const sqlBox = document.getElementById("sqlBox");
+    const resultDiv = document.getElementById("result");
+
+    // Build an HTML table from the rows returned by the API
+    function buildTable(rows) {
+      if (rows.length === 0) return "<p>No results found.</p>";
+      const columns = Object.keys(rows[0]);
+      let html = "<table><tr>";
+      columns.forEach(c => html += "<th>" + c + "</th>");
+      html += "</tr>";
+      rows.forEach(row => {
+        html += "<tr>";
+        columns.forEach(c => html += "<td>" + row[c] + "</td>");
+        html += "</tr>";
+      });
+      return html + "</table>";
+    }
+
+    async function ask() {
+      const question = questionInput.value.trim();
+      if (!question) return;
+
+      statusDiv.textContent = "Thinking...";
+      statusDiv.className = "";
+      sqlBox.innerHTML = "";
+      resultDiv.innerHTML = "";
+
+      try {
+        const response = await fetch("/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: question })
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+          statusDiv.textContent = data.detail || "Something went wrong.";
+          statusDiv.className = "error";
+          return;
+        }
+
+        statusDiv.textContent = "";
+        sqlBox.innerHTML = "<h3>Generated SQL</h3><pre></pre>";
+        sqlBox.querySelector("pre").textContent = data.sql;
+        resultDiv.innerHTML = "<h3>Results</h3>" + buildTable(data.rows);
+      } catch (err) {
+        statusDiv.textContent = "Could not reach the server.";
+        statusDiv.className = "error";
+      }
+    }
+
+    askBtn.addEventListener("click", ask);
+    questionInput.addEventListener("keydown", e => { if (e.key === "Enter") ask(); });
+  </script>
+</body>
+</html>
